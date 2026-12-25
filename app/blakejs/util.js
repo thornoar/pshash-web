@@ -1,3 +1,4 @@
+(function (global) {
 const ERROR_MSG_INPUT = 'Input must be an string, Buffer or Uint8Array'
 
 // For convenience, let people hash a string, not just a Uint8Array
@@ -76,9 +77,15 @@ function testSpeed (hashFn, N, M) {
   }
 }
 
-module.exports = {
+const utilExports = {
   normalizeInput: normalizeInput,
   toHex: toHex,
   debugPrint: debugPrint,
   testSpeed: testSpeed
 }
+if (typeof module !== 'undefined' && module.exports) {
+  module.exports = utilExports
+} else {
+  global.util = utilExports
+}
+})(typeof globalThis !== 'undefined' ? globalThis : this)

@@ -1,61 +1,70 @@
 var shown = false;
-var hash = undefined;
+var pwd = undefined;
+var error = false;
 
 function refreshOutput () {
-    hash = undefined;
+    pwd = undefined;
     shown = false;
-    document.getElementById("copymessage").innerHTML = "";
-    document.getElementById("output").innerHTML = "";
-    document.getElementById("showbutton").innerHTML = "Compute and show hash";
+    document.getElementById("copymessage").textContent = "";
+    document.getElementById("output").textContent = "";
+    document.getElementById("showbutton").textContent = "Compute and show password";
 }
 
-function shiftString (str, amt) {
-    var res = ""
-    for (var i = 0; i < str.length; i++) {
-        res += String.fromCharCode((str[i].charCodeAt(0) + amt) % 128);
-    }
-    return res
-}
-
-function getHashFromHTML () {
-    var keyword = document.getElementById("configKeyword").value;
-    var publicStr = document.getElementById("publicStr").value;
-    var publicStrPatch = parseInt(document.getElementById("publicStrPatch").value);
-    var choiceStr = document.getElementById("choiceStr").value;
-    var shuffleStr = document.getElementById("shuffleStr").value;
+function getPasswordFromHTML () {
     try {
-        return getFinalHash(determineConfiguration(keyword), shiftString(publicStr, publicStrPatch), choiceStr, shuffleStr);
+        error = false
+        var keyword = document.getElementById("configKeyword").value;
+        var config = determineConfiguration(keyword);
+        var rng = range(config);
+
+        var publicKey = getPublicKey(document.getElementById("publicStr").value);
+        var secretKey = getSecretKey(document.getElementById("secretStr").value);
+
+        var patch = BigInt(document.getElementById("patch").value);
+        secretKey = (secretKey + patch) % rng;
+
+        var encryptedKey = encryptNumber(publicKey, secretKey, rng);
+        return chooseAndMerge(config, encryptedKey).join("")
     } catch (e) {
-        return "Incorrect input!"
+        error = true
+        return e.toString()
     }
 }
 
 function copyToClipboard() {
-    hash = getHashFromHTML();
-    if (hash == "Incorrect input!") {
-        document.getElementById("copymessage").innerHTML = "Incorrect input!";
+    pwd = getPasswordFromHTML();
+    if (error) {
+        document.getElementById("copymessage").textContent = pwd;
     } else {
-        navigator.clipboard.writeText(hash);
-        document.getElementById("copymessage").innerHTML = "(copied)";
+        navigator.clipboard.writeText(pwd);
+        document.getElementById("copymessage").textContent = "(copied)";
+        pwd = undefined;
     }
 }
 
-function showHash() {
+function toggleShow() {
     if (!shown)
     {
-        hash = getHashFromHTML();
-        computed = true;
-    }
-    if (!shown)
-    {
-        document.getElementById("output").innerHTML = hash;
-        document.getElementById("showbutton").innerHTML = "Hide hash";
+        pwd = getPasswordFromHTML();
+        document.getElementById("output").textContent = pwd;
+        document.getElementById("showbutton").textContent = "Hide password";
         shown = true;
     }
     else
     {
-        document.getElementById("output").innerHTML = "";
-        document.getElementById("showbutton").innerHTML = "Compute and show hash";
+        pwd = undefined;
+        document.getElementById("output").textContent = "";
+        document.getElementById("showbutton").textContent = "Compute and show password";
         shown = false;
     }
 }
+
+document.addEventListener("DOMContentLoaded", function () {
+    document.getElementById("configKeyword").addEventListener("change", refreshOutput);
+    document.getElementById("publicStr").addEventListener("change", refreshOutput);
+    document.getElementById("patch").addEventListener("change", refreshOutput);
+    document.getElementById("secretStr").addEventListener("change", refreshOutput);
+    document.getElementById("copyButton").addEventListener("click", copyToClipboard);
+    document.getElementById("showButton").addEventListener("click", toggleShow);
+});
+
